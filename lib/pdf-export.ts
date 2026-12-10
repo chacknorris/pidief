@@ -13,6 +13,11 @@ export interface PDFExportOptions {
   profile?: ExportProfile
   emailDpi?: number
   emailQuality?: number
+  /**
+   * Export only these pages (in document order). Automatic page numbers keep
+   * each page's position in the full document, so page 7 still reads "7".
+   */
+  pageIds?: string[]
 }
 
 function formatSvgPath(points: Array<{ x: number; y: number }>): string {
@@ -142,19 +147,28 @@ export async function exportFinalPDF(
     // Build a new PDF so we can respect the current page order
     const pdfDoc = await PDFDocument.create()
 
-    const pageEntries = doc.pageOrder.map((pageId, index) => ({
-      pageId,
-      metrics: pageMetrics[pageId],
-      sourceIndex: pageMetrics[pageId]?.sourceIndex ?? 0,
-      sourcePageIndex: pageMetrics[pageId]?.pageIndex ?? index,
-    }))
+    const selectedPageIds = options.pageIds ? new Set(options.pageIds) : null
+    const pageEntries = doc.pageOrder
+      .map((pageId, index) => ({
+        pageId,
+        documentIndex: index,
+        metrics: pageMetrics[pageId],
+        sourceIndex: pageMetrics[pageId]?.sourceIndex ?? 0,
+        sourcePageIndex: pageMetrics[pageId]?.pageIndex ?? index,
+      }))
+      .filter((entry) => !selectedPageIds || selectedPageIds.has(entry.pageId))
+
+    if (!pageEntries.length) {
+      throw new Error("No pages selected for export")
+    }
 
     const signatureAssets = new Map(
       (documentState.signatureAssets || []).map((asset) => [asset.id, asset]),
     )
 
     for (let i = 0; i < pageEntries.length; i++) {
-      const { pageId, metrics, sourceIndex, sourcePageIndex } = pageEntries[i]
+      const { pageId, documentIndex, metrics, sourceIndex, sourcePageIndex } =
+        pageEntries[i]
       const pageData = documentState.pages[pageId]
 
       const sourcePdf = sourcePdfs[sourceIndex] ?? sourcePdfs[0]
@@ -187,7 +201,7 @@ export async function exportFinalPDF(
             .join(" - ")
 
       if (pagination.enabled || manualPaginationText) {
-        const pageNumber = i + pagination.startAt
+        const pageNumber = documentIndex + pagination.startAt
         const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
         const fontSize = 12
         const text = pagination.enabled

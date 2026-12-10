@@ -113,6 +113,56 @@ describe("exportFinalPDF", () => {
     expect(size1.height).toBeCloseTo(300)
   })
 
+  it("exports only the selected pages, in document order", async () => {
+    const source = await PDFDocument.create()
+    source.addPage([100, 100])
+    source.addPage([200, 200])
+    source.addPage([300, 300])
+    const sourceBytes = toArrayBuffer(await source.save())
+    const emptyPage = {
+      texts: [],
+      highlights: [],
+      arrows: [],
+      images: [],
+      textReplacements: [],
+      extractedTextBlocks: [],
+      footer: { number: "", detail: "" },
+    }
+    const state: DocumentState = {
+      document: {
+        name: "test.pdf",
+        createdAt: new Date().toISOString(),
+        pageOrder: ["p1", "p2", "p3"],
+      },
+      pages: { p1: emptyPage, p2: emptyPage, p3: emptyPage },
+      pagination: {
+        enabled: true,
+        position: "bottom-center",
+        startAt: 1,
+        backgroundBox: false,
+      },
+      language: "en",
+      coordinateSpace: "pdf",
+      originalPdfBytes: sourceBytes,
+      originalPdfSources: [sourceBytes],
+      pageMetrics: {
+        p1: { width: 100, height: 100, pageIndex: 0, sourceIndex: 0 },
+        p2: { width: 200, height: 200, pageIndex: 1, sourceIndex: 0 },
+        p3: { width: 300, height: 300, pageIndex: 2, sourceIndex: 0 },
+      },
+    }
+
+    const exported = await PDFDocument.load(
+      await exportFinalPDF([sourceBytes], state, { pageIds: ["p3", "p1"] }),
+    )
+    const sizes = exported.getPages().map((page) => page.getSize().width)
+    expect(sizes).toEqual([100, 300])
+
+    await expect(
+      exportFinalPDF([sourceBytes], state, { pageIds: [] }),
+    ).rejects.toThrow()
+  })
+
   it("supports merging pages from multiple PDF sources", async () => {
     const srcA = await PDFDocument.create()
     srcA.addPage([200, 300])
