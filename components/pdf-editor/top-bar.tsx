@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -9,17 +8,25 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { FileUp, FileDown, Download, FolderOpen } from "lucide-react"
-import type { ExportProfile, PDFState } from "@/types/pdf"
+import {
+  FileUp,
+  FileDown,
+  Download,
+  FolderOpen,
+  ListChecks,
+} from "lucide-react"
+import type { PDFState } from "@/types/pdf"
 import { getCopy } from "@/lib/i18n"
 import { saveBlobToUserDestination } from "@/lib/file-save"
 import { ExportDialog } from "./export-dialog"
+import type { ExportSelection } from "@/hooks/use-export-selection"
 
 interface TopBarProps {
   pdfState: PDFState
+  exportSelection: ExportSelection
 }
 
-export function TopBar({ pdfState }: TopBarProps) {
+export function TopBar({ pdfState, exportSelection }: TopBarProps) {
   const {
     loadPDF,
     exportEditablePDF,
@@ -30,13 +37,7 @@ export function TopBar({ pdfState }: TopBarProps) {
     loadState,
   } = pdfState
   const copy = getCopy(state.language)
-  const [exportDialogOpen, setExportDialogOpen] = useState(false)
-  const [exportProfile, setExportProfile] = useState<ExportProfile>("standard")
-
-  const openExportDialog = (profile: ExportProfile) => {
-    setExportProfile(profile)
-    setExportDialogOpen(true)
-  }
+  const openExportDialog = exportSelection.openDialog
 
   const handleImportPDF = () => {
     const input = document.createElement("input")
@@ -126,6 +127,13 @@ export function TopBar({ pdfState }: TopBarProps) {
               <FileDown className="mr-2 h-4 w-4" />
               {copy.topBar.exportEmail}
             </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => openExportDialog("standard", "selection")}
+              disabled={!state.originalPdfSources.length}
+            >
+              <ListChecks className="mr-2 h-4 w-4" />
+              {copy.topBar.exportSelection}
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={handleSaveJSON}>
               <Download className="mr-2 h-4 w-4" />
               {copy.rightPanel.save}
@@ -155,9 +163,8 @@ export function TopBar({ pdfState }: TopBarProps) {
         </DropdownMenu>
       </div>
       <ExportDialog
-        open={exportDialogOpen}
-        initialProfile={exportProfile}
-        onOpenChange={setExportDialogOpen}
+        selection={exportSelection}
+        pageOrder={state.document?.pageOrder ?? []}
         buildExportPDF={buildExportPDF}
         copy={copy.exportDialog}
       />

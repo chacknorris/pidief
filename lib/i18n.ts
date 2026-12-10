@@ -6,6 +6,7 @@ type Copy = {
     export: string
     exportEditable: string
     exportEmail: string
+    exportSelection: string
     exportEmailWarning: string
     exportPreparing: string
     exportedSize: (size: string) => string
@@ -34,9 +35,29 @@ type Copy = {
     withinTarget: (target: string) => string
     overTarget: (target: string) => string
     warning: string
+    pages: string
+    allPages: (count: number) => string
+    selectedPages: string
+    range: string
+    rangePlaceholder: string
+    rangeInvalid: (token: string) => string
+    selectAll: string
+    selectNone: string
+    selectedCount: (count: number, total: number) => string
+    selectionHint: string
+    noSelection: string
+    saved: (fileName: string) => string
+    close: string
   }
   leftPanel: {
     pages: string
+    selectedPages: (count: number) => string
+    exportSelected: string
+    clearSelection: string
+    selectPage: (page: number) => string
+    selectPageHint: string
+    exported: string
+    exportedHint: string
     empty: string
     moveTo: string
     move: string
@@ -111,6 +132,7 @@ const copy: Record<Lang, Copy> = {
       export: "Export PDF",
       exportEditable: "Save Editable PDF",
       exportEmail: "Export for email (compact)",
+      exportSelection: "Export selected pages",
       exportEmailWarning:
         "Compact export rasterizes pages to reduce size. Text will no longer be selectable. Continue?",
       exportPreparing: "Preparing PDF...",
@@ -142,9 +164,32 @@ const copy: Record<Lang, Copy> = {
       overTarget: (target) => `Above the ${target} MB target`,
       warning:
         "The compact profile rasterizes every page and may remove selectable text, forms, and interactive content.",
+      pages: "Pages",
+      allPages: (count) => `All (${count})`,
+      selectedPages: "Selection",
+      range: "Range",
+      rangePlaceholder: "e.g. 1-3, 7, 10-12",
+      rangeInvalid: (token) => `"${token}" is not a valid page`,
+      selectAll: "All",
+      selectNone: "None",
+      selectedCount: (count, total) => `${count} of ${total} selected`,
+      selectionHint:
+        "Click to toggle, Shift+click to select a range. A check marks pages already exported in this session.",
+      noSelection: "Select at least one page.",
+      saved: (fileName) =>
+        `Saved ${fileName}. Pick other pages to export again.`,
+      close: "Close",
     },
     leftPanel: {
       pages: "Pages",
+      selectedPages: (count) =>
+        count === 1 ? "1 selected" : `${count} selected`,
+      exportSelected: "Export",
+      clearSelection: "Clear selection",
+      selectPage: (page) => `Select page ${page} for export`,
+      selectPageHint: "Select for export (Shift+click for a range)",
+      exported: "Exported",
+      exportedHint: "Already exported in this session",
       empty: "No PDF loaded",
       moveTo: "Move to",
       move: "Move",
@@ -223,6 +268,7 @@ const copy: Record<Lang, Copy> = {
       export: "Exportar PDF",
       exportEditable: "Guardar PDF editable",
       exportEmail: "Exportar para correo (compacto)",
+      exportSelection: "Exportar selección de páginas",
       exportEmailWarning:
         "La exportación compacta rasteriza las páginas para reducir el peso. El texto dejará de ser seleccionable. ¿Continuar?",
       exportPreparing: "Preparando PDF...",
@@ -256,9 +302,32 @@ const copy: Record<Lang, Copy> = {
       overTarget: (target) => `Sobre el objetivo de ${target} MB`,
       warning:
         "El perfil compacto rasteriza cada página y puede eliminar texto seleccionable, formularios y contenido interactivo.",
+      pages: "Páginas",
+      allPages: (count) => `Todas (${count})`,
+      selectedPages: "Selección",
+      range: "Rango",
+      rangePlaceholder: "Ej: 1-3, 7, 10-12",
+      rangeInvalid: (token) => `"${token}" no es una página válida`,
+      selectAll: "Todas",
+      selectNone: "Ninguna",
+      selectedCount: (count, total) => `${count} de ${total} seleccionadas`,
+      selectionHint:
+        "Clic para marcar, Mayús+clic para seleccionar un rango. El check indica páginas ya exportadas en esta sesión.",
+      noSelection: "Selecciona al menos una página.",
+      saved: (fileName) =>
+        `Guardado ${fileName}. Elige otras páginas para exportar de nuevo.`,
+      close: "Cerrar",
     },
     leftPanel: {
       pages: "Páginas",
+      selectedPages: (count) =>
+        count === 1 ? "1 seleccionada" : `${count} seleccionadas`,
+      exportSelected: "Exportar",
+      clearSelection: "Limpiar selección",
+      selectPage: (page) => `Seleccionar página ${page} para exportar`,
+      selectPageHint: "Seleccionar para exportar (Mayús+clic para un rango)",
+      exported: "Exportada",
+      exportedHint: "Ya exportada en esta sesión",
       empty: "No hay PDF cargado",
       moveTo: "Mover a",
       move: "Mover",

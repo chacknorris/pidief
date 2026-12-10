@@ -6,21 +6,29 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
+  Check,
   Copy,
   Download,
+  FileDown,
   GripVertical,
   Trash2,
+  X,
 } from "lucide-react"
 import type { PDFState } from "@/types/pdf"
 import { getDocumentOptions, getPdfJs } from "@/lib/pdfjs"
 import { cn } from "@/lib/utils"
 import { getCopy } from "@/lib/i18n"
+import {
+  togglePageSelection,
+  type ExportSelection,
+} from "@/hooks/use-export-selection"
 
 interface LeftPanelProps {
   pdfState: PDFState
+  exportSelection: ExportSelection
 }
 
-export function LeftPanel({ pdfState }: LeftPanelProps) {
+export function LeftPanel({ pdfState, exportSelection }: LeftPanelProps) {
   const {
     state,
     currentPageId,
@@ -51,6 +59,25 @@ export function LeftPanel({ pdfState }: LeftPanelProps) {
   const pdfDocRef = useRef<Map<number, any> | null>(new Map())
   const [pdfDocVersion, setPdfDocVersion] = useState(0)
   const pageOrder = state.document?.pageOrder ?? []
+  const [selectionAnchorId, setSelectionAnchorId] = useState<string | null>(
+    null,
+  )
+  const selectedPageSet = new Set(exportSelection.selectedIds)
+  const exportedPageSet = new Set(exportSelection.exportedIds)
+  const selectedPageCount = pageOrder.filter((id) =>
+    selectedPageSet.has(id),
+  ).length
+
+  const handleSelectPage = (pageId: string, event: React.MouseEvent) => {
+    event.stopPropagation()
+    exportSelection.setSelectedIds(
+      togglePageSelection(pageOrder, exportSelection.selectedIds, pageId, {
+        range: event.shiftKey,
+        anchorId: selectionAnchorId,
+      }),
+    )
+    setSelectionAnchorId(pageId)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -338,6 +365,33 @@ export function LeftPanel({ pdfState }: LeftPanelProps) {
         {isExternalFileDrag && (
           <p className="mt-2 text-xs text-primary">{copy.leftPanel.dropPdf}</p>
         )}
+        {selectedPageCount > 0 && (
+          <div className="mt-2 flex items-center gap-1 rounded-md border border-primary/40 bg-primary/5 p-1.5">
+            <span className="min-w-0 flex-1 truncate whitespace-nowrap pl-1 text-xs font-medium text-sidebar-foreground">
+              {copy.leftPanel.selectedPages(selectedPageCount)}
+            </span>
+            <Button
+              size="sm"
+              className="h-7 px-2 text-xs"
+              onClick={() =>
+                exportSelection.openDialog("standard", "selection")
+              }
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              {copy.leftPanel.exportSelected}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 w-7 p-0"
+              title={copy.leftPanel.clearSelection}
+              aria-label={copy.leftPanel.clearSelection}
+              onClick={() => exportSelection.setSelectedIds([])}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        )}
       </div>
       <ScrollArea className="flex-1 min-h-0">
         <div className="space-y-2 p-3">
@@ -359,14 +413,45 @@ export function LeftPanel({ pdfState }: LeftPanelProps) {
               className={cn(
                 "group relative cursor-move rounded-md border border-border bg-card p-2 transition-all hover:border-primary",
                 currentPageId === pageId && "border-primary bg-accent",
+                selectedPageSet.has(pageId) &&
+                  "border-primary ring-2 ring-primary/30",
                 dragOverId === pageId && "border-primary border-2 scale-105",
               )}
               onClick={() => setCurrentPageId(pageId)}
             >
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-xs font-medium text-card-foreground">
-                  Page {index + 1}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={selectedPageSet.has(pageId)}
+                    aria-label={copy.leftPanel.selectPage(index + 1)}
+                    title={copy.leftPanel.selectPageHint}
+                    onClick={(e) => handleSelectPage(pageId, e)}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    className={cn(
+                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
+                      selectedPageSet.has(pageId)
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-muted-foreground/50 bg-background hover:border-primary",
+                    )}
+                  >
+                    {selectedPageSet.has(pageId) && (
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    )}
+                  </button>
+                  <span className="whitespace-nowrap text-xs font-medium text-card-foreground">
+                    Page {index + 1}
+                  </span>
+                  {exportedPageSet.has(pageId) && (
+                    <span
+                      className="whitespace-nowrap rounded-sm bg-emerald-500/15 px-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+                      title={copy.leftPanel.exportedHint}
+                    >
+                      {copy.leftPanel.exported}
+                    </span>
+                  )}
+                </div>
                 <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                   <div
                     className="flex h-6 w-6 cursor-move items-center justify-center rounded-sm text-muted-foreground hover:bg-accent"

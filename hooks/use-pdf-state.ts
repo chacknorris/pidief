@@ -10,6 +10,7 @@ import {
 } from "../lib/pdf-state"
 import { getDocumentOptions, getPdfJs } from "../lib/pdfjs"
 import { findPidiefStateAttachment } from "../lib/editable-pdf"
+import { pageRangesFileSuffix } from "../lib/page-selection"
 import { saveBlobToUserDestination } from "../lib/file-save"
 import {
   createImageElementFromFile,
@@ -110,6 +111,7 @@ function normalizeExportRequest(
     profile: request.profile,
     emailDpi: Math.max(72, Math.min(180, request.emailDpi)),
     emailQuality: Math.max(0.4, Math.min(0.9, request.emailQuality)),
+    ...(request.pageIds ? { pageIds: [...request.pageIds] } : {}),
   }
 }
 
@@ -1384,12 +1386,26 @@ export function usePDFState(): PDFState {
           profile: exportRequest.profile,
           emailDpi: exportRequest.emailDpi,
           emailQuality: exportRequest.emailQuality,
+          pageIds: exportRequest.pageIds,
         })
 
         const suffix =
           exportRequest.profile === "email" ? "-compact" : "-edited"
+        const pageOrder = state.document.pageOrder
+        const selectedNumbers = exportRequest.pageIds
+          ? pageOrder
+              .map((pageId, index) =>
+                exportRequest.pageIds?.includes(pageId) ? index + 1 : null,
+              )
+              .filter((value): value is number => value !== null)
+          : null
+        const selectionSuffix =
+          selectedNumbers && selectedNumbers.length < pageOrder.length
+            ? `-${pageRangesFileSuffix(selectedNumbers)}`
+            : ""
         const defaultName =
-          state.document.name.replace(/\.pdf$/i, "") + `${suffix}.pdf`
+          state.document.name.replace(/\.pdf$/i, "") +
+          `${selectionSuffix}${suffix}.pdf`
         const downloadablePdf = pdfBytes.buffer.slice(
           pdfBytes.byteOffset,
           pdfBytes.byteOffset + pdfBytes.byteLength,

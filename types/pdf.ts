@@ -197,6 +197,8 @@ export interface ExportRequest {
   profile: ExportProfile
   emailDpi: number
   emailQuality: number
+  /** When set, export only these pages (kept in document order). */
+  pageIds?: string[]
 }
 
 export interface ExportArtifact {
