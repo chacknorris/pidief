@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -25,8 +26,12 @@ import type { SignatureStroke } from "@/types/pdf"
 interface SignatureDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCreateDrawing: (strokes: SignatureStroke[], name: string) => void
-  onCreateFile: (file: File, name: string) => Promise<void>
+  onCreateDrawing: (
+    strokes: SignatureStroke[],
+    name: string,
+    remember: boolean,
+  ) => void
+  onCreateFile: (file: File, name: string, remember: boolean) => Promise<void>
   copy: {
     signature: string
     signatureHelp: string
@@ -36,6 +41,7 @@ interface SignatureDialogProps {
     signatureName: string
     signatureEmpty: string
     useSignature: string
+    saveSignature: string
   }
 }
 
@@ -81,6 +87,7 @@ export function SignatureDialog({
   const [isDrawing, setIsDrawing] = useState(false)
   const [name, setName] = useState("")
   const [tab, setTab] = useState("draw")
+  const [remember, setRemember] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -119,7 +126,7 @@ export function SignatureDialog({
   const handleCreateDrawing = () => {
     if (!strokes.length && !draft) return
     const finalStrokes = draft ? [...strokes, draft] : strokes
-    onCreateDrawing(finalStrokes, name.trim() || copy.signature)
+    onCreateDrawing(finalStrokes, name.trim() || copy.signature, remember)
     onOpenChange(false)
   }
 
@@ -127,7 +134,7 @@ export function SignatureDialog({
     const file = event.target.files?.[0]
     event.target.value = ""
     if (!file) return
-    await onCreateFile(file, name.trim() || copy.signature)
+    await onCreateFile(file, name.trim() || copy.signature, remember)
     onOpenChange(false)
   }
 
@@ -137,6 +144,7 @@ export function SignatureDialog({
       setDraft(null)
       setName("")
       setTab("draw")
+      setRemember(false)
     }
     onOpenChange(nextOpen)
   }
@@ -158,6 +166,17 @@ export function SignatureDialog({
               onChange={(event) => setName(event.target.value)}
               placeholder={copy.signature}
             />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="signatureRemember"
+              checked={remember}
+              onCheckedChange={(checked) => setRemember(checked === true)}
+            />
+            <Label htmlFor="signatureRemember" className="font-normal">
+              {copy.saveSignature}
+            </Label>
           </div>
 
           <Tabs value={tab} onValueChange={setTab}>

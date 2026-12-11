@@ -27,9 +27,12 @@ import {
   ArrowRight,
   ImagePlus,
   PenLine,
+  Bookmark,
+  BookmarkCheck,
 } from "lucide-react"
-import type { PDFState } from "@/types/pdf"
+import type { PDFState, SignatureAsset } from "@/types/pdf"
 import { getCopy } from "@/lib/i18n"
+import { useSavedSignatures } from "@/hooks/use-saved-signatures"
 import { SignatureDialog } from "./signature-dialog"
 
 interface RightPanelProps {
@@ -74,6 +77,78 @@ export function RightPanel({ pdfState }: RightPanelProps) {
   const footer = currentPage?.footer ?? { number: "", detail: "" }
   const imageInputRef = useRef<HTMLInputElement | null>(null)
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false)
+  const savedSignatures = useSavedSignatures()
+  const savedIds = new Set(savedSignatures.saved.map((asset) => asset.id))
+  const sessionOnlySignatures = (state.signatureAssets || []).filter(
+    (asset) => !savedIds.has(asset.id),
+  )
+
+  const rememberSignature = (asset: SignatureAsset | null) => {
+    if (asset && !savedSignatures.save(asset))
+      alert(copy.rightPanel.signatureSaveFailed)
+  }
+
+  const renderSignatureRow = (asset: SignatureAsset, isSaved: boolean) => (
+    <div
+      key={asset.id}
+      className="space-y-2 rounded-md border border-border bg-card p-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-xs font-medium">
+          {asset.name}
+        </span>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="h-7 w-7 shrink-0"
+          title={
+            isSaved
+              ? copy.rightPanel.forgetSignature
+              : copy.rightPanel.saveSignature
+          }
+          aria-label={
+            isSaved
+              ? copy.rightPanel.forgetSignature
+              : copy.rightPanel.saveSignature
+          }
+          onClick={() =>
+            isSaved
+              ? savedSignatures.remove(asset.id)
+              : rememberSignature(asset)
+          }
+        >
+          {isSaved ? (
+            <BookmarkCheck className="h-4 w-4" />
+          ) : (
+            <Bookmark className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
+      <div className="flex gap-1">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-7 px-2 text-[11px]"
+          disabled={!currentPageId}
+          onClick={() => insertSignature(asset)}
+        >
+          {copy.rightPanel.useSignature}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-7 px-2 text-[11px]"
+          disabled={!currentPageId}
+          onClick={() => insertSignature(asset, true)}
+        >
+          {copy.rightPanel.useOnAllPages}
+        </Button>
+      </div>
+    </div>
+  )
 
   const handleAddImage = () => {
     imageInputRef.current?.click()
@@ -172,42 +247,28 @@ export function RightPanel({ pdfState }: RightPanelProps) {
           </div>
         </div>
 
-        {(state.signatureAssets || []).length > 0 && (
+        {savedSignatures.saved.length > 0 && (
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {copy.rightPanel.signature}
+              {copy.rightPanel.savedSignatures}
             </h3>
             <div className="space-y-2">
-              {(state.signatureAssets || []).map((asset) => (
-                <div
-                  key={asset.id}
-                  className="flex items-center justify-between gap-2 rounded-md border border-border bg-card p-2"
-                >
-                  <span className="min-w-0 truncate text-xs font-medium">
-                    {asset.name}
-                  </span>
-                  <div className="flex shrink-0 gap-1">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={() => insertSignature(asset.id)}
-                    >
-                      {copy.rightPanel.useSignature}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={() => insertSignature(asset.id, true)}
-                    >
-                      {copy.rightPanel.useOnAllPages}
-                    </Button>
-                  </div>
-                </div>
-              ))}
+              {savedSignatures.saved.map((asset) =>
+                renderSignatureRow(asset, true),
+              )}
+            </div>
+          </div>
+        )}
+
+        {sessionOnlySignatures.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {copy.rightPanel.sessionSignatures}
+            </h3>
+            <div className="space-y-2">
+              {sessionOnlySignatures.map((asset) =>
+                renderSignatureRow(asset, false),
+              )}
             </div>
           </div>
         )}
@@ -946,8 +1007,14 @@ export function RightPanel({ pdfState }: RightPanelProps) {
       <SignatureDialog
         open={signatureDialogOpen}
         onOpenChange={setSignatureDialogOpen}
-        onCreateDrawing={addSignatureFromDrawing}
-        onCreateFile={addSignatureFromFile}
+        onCreateDrawing={(strokes, name, remember) => {
+          const asset = addSignatureFromDrawing(strokes, name)
+          if (remember) rememberSignature(asset)
+        }}
+        onCreateFile={async (file, name, remember) => {
+          const asset = await addSignatureFromFile(file, name)
+          if (remember) rememberSignature(asset)
+        }}
         copy={copy.rightPanel}
       />
     </div>

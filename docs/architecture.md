@@ -97,7 +97,7 @@ Each overlay stores layout data directly in state:
 - color and style
 - text formatting or arrow properties when relevant
 
-Signatures are page elements pointing to reusable session assets. Drawn signatures store normalized strokes and export as vector paths; uploaded signatures store an optimized PNG/JPG asset.
+Signatures are page elements pointing to reusable session assets. Drawn signatures store normalized strokes and export as vector paths; uploaded signatures store an optimized PNG/JPG asset. A signature can also be saved, on the user's request, in the browser's `localStorage` (`lib/saved-signatures.ts`, key `pidief.savedSignatures.v1`) so it can be reused in later documents; it never leaves the device.
 
 The editor modifies those values through state actions in `use-pdf-state.ts`. The center canvas reads them to render the live editing view, and `lib/pdf-export.ts` maps them into PDF coordinates during export.
 
