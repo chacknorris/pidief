@@ -870,7 +870,7 @@ export function usePDFState(): PDFState {
   )
 
   const insertSignatureAsset = useCallback(
-    (asset: SignatureAsset, includeAsset: boolean, applyToAll: boolean) => {
+    (asset: SignatureAsset, applyToAll: boolean) => {
       if (!currentPageId || !state.document) return
 
       const pageIds = applyToAll ? state.document.pageOrder : [currentPageId]
@@ -898,9 +898,11 @@ export function usePDFState(): PDFState {
         return {
           ...prev,
           pages: nextPages,
-          signatureAssets: includeAsset
-            ? [...(prev.signatureAssets || []), asset]
-            : prev.signatureAssets,
+          signatureAssets: (prev.signatureAssets || []).some(
+            (candidate) => candidate.id === asset.id,
+          )
+            ? prev.signatureAssets
+            : [...(prev.signatureAssets || []), asset],
         }
       })
       setSelectedElements([prepared[0].signature.id])
@@ -915,13 +917,10 @@ export function usePDFState(): PDFState {
   )
 
   const insertSignature = useCallback(
-    (assetId: string, applyToAll = false) => {
-      const asset = (state.signatureAssets || []).find(
-        (candidate) => candidate.id === assetId,
-      )
-      if (asset) insertSignatureAsset(asset, false, applyToAll)
+    (asset: SignatureAsset, applyToAll = false) => {
+      insertSignatureAsset(asset, applyToAll)
     },
-    [insertSignatureAsset, state.signatureAssets],
+    [insertSignatureAsset],
   )
 
   const addSignatureFromDrawing = useCallback(
@@ -929,26 +928,34 @@ export function usePDFState(): PDFState {
       strokes: SignatureStroke[],
       name = "Firma dibujada",
       applyToAll = false,
-    ) => {
+    ): SignatureAsset | null => {
       try {
         const asset = createSignatureAssetFromStrokes(strokes, name)
-        insertSignatureAsset(asset, true, applyToAll)
+        insertSignatureAsset(asset, applyToAll)
+        return asset
       } catch (error) {
         console.error("Failed to create signature:", error)
         alert("No se pudo crear la firma. Dibuja al menos un trazo.")
+        return null
       }
     },
     [insertSignatureAsset],
   )
 
   const addSignatureFromFile = useCallback(
-    async (file: File, name = "Firma cargada", applyToAll = false) => {
+    async (
+      file: File,
+      name = "Firma cargada",
+      applyToAll = false,
+    ): Promise<SignatureAsset | null> => {
       try {
         const asset = await createSignatureAssetFromFile(file, name)
-        insertSignatureAsset(asset, true, applyToAll)
+        insertSignatureAsset(asset, applyToAll)
+        return asset
       } catch (error) {
         console.error("Failed to add signature:", error)
         alert("No se pudo cargar la firma. Usa un archivo PNG o JPG válido.")
+        return null
       }
     },
     [insertSignatureAsset],

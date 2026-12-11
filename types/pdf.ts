@@ -239,13 +239,13 @@ export interface PDFState {
     strokes: SignatureStroke[],
     name?: string,
     applyToAll?: boolean,
-  ) => void
+  ) => SignatureAsset | null
   addSignatureFromFile: (
     file: File,
     name?: string,
     applyToAll?: boolean,
-  ) => Promise<void>
-  insertSignature: (assetId: string, applyToAll?: boolean) => void
+  ) => Promise<SignatureAsset | null>
+  insertSignature: (asset: SignatureAsset, applyToAll?: boolean) => void
   addTextReplacementFromBlock: (blockId: string) => void
   addHighlight: () => void
   addArrow: () => void

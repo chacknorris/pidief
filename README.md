@@ -41,7 +41,7 @@ PIDIEF keeps the workflow local:
 - Import one or more PDFs and combine them into a single output document
 - Reorder, duplicate, and remove pages before export
 - Add text annotations, highlights, and arrows directly on top of rendered pages
-- Draw or load reusable visual signatures and place them on one or all pages
+- Draw or load reusable visual signatures and place them on one or all pages, and optionally save them in this browser for later documents
 - Export a final merged PDF with overlays baked in
 - Export an explicit compact, email-oriented PDF profile
 - Save and reload editor state as JSON for later work
@@ -67,6 +67,7 @@ PIDIEF follows a simple local-first model:
 - `lib/pdf-state.ts` contains reusable state factories and cloning helpers
 - `lib/pdf-export.ts` generates the final PDF with `pdf-lib`
 - `lib/signature-utils.ts` normalizes drawn signature strokes for reuse and export
+- `lib/saved-signatures.ts` keeps signatures the user chose to save in `localStorage`
 - `lib/pdfjs.ts` loads and configures PDF.js for in-browser rendering
 - `lib/i18n.ts` stores UI copy
 - `app/` contains the Next.js App Router entry points

@@ -85,6 +85,11 @@ type Copy = {
     clearSignature: string
     useSignature: string
     useOnAllPages: string
+    saveSignature: string
+    savedSignatures: string
+    sessionSignatures: string
+    forgetSignature: string
+    signatureSaveFailed: string
     signatureName: string
     signatureEmpty: string
     highlight: string
@@ -213,12 +218,18 @@ const copy: Record<Lang, Copy> = {
       image: "Image",
       signature: "Signature",
       signatureHelp:
-        "Draw a signature or load a transparent PNG/JPG. It stays in this session.",
+        "Draw a signature or load a transparent PNG/JPG. It stays in this session unless you save it in this browser.",
       drawSignature: "Draw",
       uploadSignature: "Load image",
       clearSignature: "Clear",
       useSignature: "Use on current page",
       useOnAllPages: "Use on all pages",
+      saveSignature: "Save in this browser to reuse it later",
+      savedSignatures: "Saved signatures",
+      sessionSignatures: "Signatures in this document",
+      forgetSignature: "Remove from this browser",
+      signatureSaveFailed:
+        "The signature could not be saved in this browser (storage full or blocked).",
       signatureName: "Signature name",
       signatureEmpty: "Draw at least one stroke first.",
       highlight: "Highlight",
@@ -351,12 +362,18 @@ const copy: Record<Lang, Copy> = {
       image: "Imagen",
       signature: "Firma",
       signatureHelp:
-        "Dibuja una firma o carga un PNG/JPG transparente. Se mantiene en esta sesión.",
+        "Dibuja una firma o carga un PNG/JPG transparente. Se mantiene en esta sesión, salvo que la guardes en este navegador.",
       drawSignature: "Dibujar",
       uploadSignature: "Cargar imagen",
       clearSignature: "Limpiar",
       useSignature: "Usar en página actual",
       useOnAllPages: "Usar en todas las páginas",
+      saveSignature: "Guardar en este navegador para reutilizarla",
+      savedSignatures: "Firmas guardadas",
+      sessionSignatures: "Firmas de este documento",
+      forgetSignature: "Quitar de este navegador",
+      signatureSaveFailed:
+        "No se pudo guardar la firma en este navegador (almacenamiento lleno o bloqueado).",
       signatureName: "Nombre de la firma",
       signatureEmpty: "Dibuja al menos un trazo primero.",
       highlight: "Resaltado",
