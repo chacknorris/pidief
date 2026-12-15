@@ -1,7 +1,12 @@
 /// <reference types="vitest" />
 
 import { describe, expect, it } from "vitest"
-import { PDFDocument } from "pdf-lib"
+import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDocument,
+  PDFRawStream,
+} from "pdf-lib"
 import {
   canvasToPdfY,
   denormalizeCoordinates,
@@ -371,5 +376,26 @@ describe("exportFinalPDF", () => {
 
     expect(exported.getPageCount()).toBe(1)
     expect(exportedBytes.length).toBeGreaterThan(sourceBytes.length)
+
+    // The stroke must land inside the page. drawSvgPath mirrors the y axis,
+    // so a path emitted in plain PDF coordinates ends up below the page.
+    const contents = exported.getPage(0).node.Contents()
+    const refs = contents instanceof PDFArray ? contents.asArray() : [contents]
+    const overlay = refs
+      .map((ref) => {
+        const stream = exported.context.lookup(ref) as PDFRawStream
+        return new TextDecoder("latin1").decode(
+          decodePDFRawStream(stream).decode(),
+        )
+      })
+      .find((text) => / m\n/.test(text))
+    expect(overlay).toBeDefined()
+
+    const mirrored = /1 0 0 -1 0 0 cm/.test(overlay!)
+    const [, moveX, moveY] = overlay!.match(/(-?[\d.]+) (-?[\d.]+) m\n/)!
+    // Asset point (10, 35) inside a 100x50 box placed at canvas (20, 30)
+    // on a 200x300 page: x = 20 + 10, y = 300 - 30 - 35.
+    expect(Number(moveX)).toBeCloseTo(30)
+    expect(Number(moveY) * (mirrored ? -1 : 1)).toBeCloseTo(235)
   })
 })
