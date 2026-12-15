@@ -20,11 +20,20 @@ export interface PDFExportOptions {
   pageIds?: string[]
 }
 
-function formatSvgPath(points: Array<{ x: number; y: number }>): string {
+/**
+ * Builds an SVG path from points given in PDF user space (y grows upwards).
+ * pdf-lib's drawSvgPath mirrors the y axis because SVG's y grows downwards,
+ * so y is negated here to make the path land where the points say.
+ */
+function formatSvgPath(
+  points: Array<{ x: number; y: number }>,
+  closed = false,
+): string {
   if (!points.length) return ""
-  return points
-    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+  const path = points
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${-point.y}`)
     .join(" ")
+  return closed ? `${path} Z` : path
 }
 
 function canvasToJpeg(
@@ -317,7 +326,9 @@ export async function exportFinalPDF(
             { x: mapped.width - headSize, y: mid - headSize },
           ]
 
-          const angleRad = ((arrow.angle ?? 0) * Math.PI) / 180
+          // The editor rotates clockwise (CSS); PDF user space has y pointing
+          // up, where the same visual rotation is a negative angle.
+          const angleRad = (-(arrow.angle ?? 0) * Math.PI) / 180
           const sin = Math.sin(angleRad)
           const cos = Math.cos(angleRad)
 
@@ -331,15 +342,19 @@ export async function exportFinalPDF(
 
           const [p0, p1, , p2, p3, p4] = points.map((p) => rotate(p.x, p.y))
 
-          const linePath = `M ${p0.x} ${p0.y} L ${p1.x} ${p1.y}`
-          const headPath = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y} L ${p3.x} ${p3.y} L ${p4.x} ${p4.y} Z`
+          const linePath = formatSvgPath([p0, p1])
+          const headPath = formatSvgPath([p1, p2, p3, p4], true)
 
           page.drawSvgPath(linePath, {
+            x: 0,
+            y: 0,
             borderColor: rgb(color.r, color.g, color.b),
             borderWidth: stroke,
           })
 
           page.drawSvgPath(headPath, {
+            x: 0,
+            y: 0,
             color: rgb(color.r, color.g, color.b),
           })
         }
@@ -412,6 +427,8 @@ export async function exportFinalPDF(
               const path = formatSvgPath(points)
               if (path) {
                 page.drawSvgPath(path, {
+                  x: 0,
+                  y: 0,
                   borderColor: rgb(color.r, color.g, color.b),
                   borderWidth: strokeWidth,
                 })
