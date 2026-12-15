@@ -756,6 +756,9 @@ export function usePDFState(): PDFState {
             originalPdfBytes: prev.originalPdfBytes ?? originalPdfBytes,
             originalPdfSources: [...prev.originalPdfSources, originalPdfBytes],
             pageMetrics: mergedMetrics,
+            // Signatures already placed on earlier pages reference these
+            // assets; dropping them here would blank those signatures.
+            signatureAssets: prev.signatureAssets ?? [],
           }
         })
         setCurrentPageId((prev) => prev ?? insertedFirstPageId)
